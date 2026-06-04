@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Sign Up · ATS Resume Analyzer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    /* Animated background gradient */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at 20% 50%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 50%, rgba(167, 139, 250, 0.15) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .glass-card {
+      background: rgba(30, 27, 75, 0.8);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      box-shadow: 0 25px 45px -12px rgba(139, 92, 246, 0.3);
+      position: relative;
+      z-index: 1;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.5), transparent);
+    }
+    .input-focus-ring:focus {
+      outline: none;
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+    }
+    .btn-purple {
+      background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 50%, #a78bfa 100%);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-purple::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+      transition: left 0.5s ease;
+    }
+    .btn-purple:hover::before {
+      left: 100%;
+    }
+    .btn-purple:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 30px -5px rgba(139, 92, 246, 0.5);
+    }
+    .btn-purple:active {
+      transform: translateY(0);
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+      50% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.6); }
+    }
+    .animate-fade-slide {
+      animation: fadeSlideUp 0.6s ease-out;
+    }
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+    .animate-pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    .vercel-loader {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .vercel-loader span {
+      width: 6px;
+      height: 6px;
+      background-color: white;
+      border-radius: 50%;
+      display: inline-block;
+      animation: vercel-bounce 1.4s infinite ease-in-out both;
+    }
+    .vercel-loader span:nth-child(1) { animation-delay: -0.32s; }
+    .vercel-loader span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes vercel-bounce {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative">
+
+  <div class="w-full max-w-md animate-fade-slide relative z-10">
+    <!-- Logo / Branding -->
+    <div class="text-center mb-8">
+      
+      <h1 class="text-4xl font-bold text-white tracking-tight mb-2">Create Account</h1>
+      <p class="text-purple-200/80 mt-1 text-sm font-medium">Start your ATS journey today</p>
+    </div>
+
+    <!-- Sign Up Card -->
+    <div class="glass-card rounded-2xl p-6 md:p-8 shadow-xl">
+      <form id="signupForm" action="#" method="POST">
+        {% csrf_token %}
+        <div class="space-y-4">
+          <!-- Error Message Banner -->
+          <div id="errorBanner" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-200 text-sm flex items-center gap-2">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-red-400 shrink-0"></i>
+            <span id="errorMessage">An error occurred</span>
+          </div>
+
+          <!-- Full Name -->
+          <div>
+            <label class="block text-sm font-medium text-purple-200 mb-2">Full name</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-lucide="user" class="h-5 w-5 text-purple-400"></i>
+              </div>
+              <input type="text" name="fullname" id="fullname" required
+                     class="w-full pl-10 pr-3 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl 
+                            focus:border-purple-400 focus:ring-2 focus:ring-purple-500/50 transition-all
+                            placeholder:text-slate-500 text-white input-focus-ring"
+                     placeholder="Atseh Zenubia">
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label class="block text-sm font-medium text-purple-200 mb-2">Email address</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-lucide="mail" class="h-5 w-5 text-purple-400"></i>
+              </div>
+              <input type="email" name="email" id="email" required
+                     class="w-full pl-10 pr-3 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl 
+                            focus:border-purple-400 focus:ring-2 focus:ring-purple-500/50 transition-all
+                            placeholder:text-slate-500 text-white input-focus-ring"
+                     placeholder="atsehzenubia@example.com">
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label class="block text-sm font-medium text-purple-200 mb-2">Password</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-lucide="lock" class="h-5 w-5 text-purple-400"></i>
+              </div>
+              <input type="password" name="password" id="password" required
+                     class="w-full pl-10 pr-10 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl 
+                            focus:border-purple-400 focus:ring-2 focus:ring-purple-500/50 transition-all
+                            placeholder:text-slate-500 text-white input-focus-ring"
+                     placeholder="Create a strong password">
+              <button type="button" id="togglePassword" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-purple-300 transition-colors">
+                <i data-lucide="eye" class="h-5 w-5"></i>
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">At least 8 characters</p>
+          </div>
+
+          <!-- Confirm Password -->
+          <div>
+            <label class="block text-sm font-medium text-purple-200 mb-2">Confirm password</label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i data-lucide="check-circle" class="h-5 w-5 text-purple-400"></i>
+              </div>
+              <input type="password" name="confirm_password" id="confirmPassword" required
+                     class="w-full pl-10 pr-3 py-3 bg-slate-800/50 border border-purple-500/30 rounded-xl 
+                            focus:border-purple-400 focus:ring-2 focus:ring-purple-500/50 transition-all
+                            placeholder:text-slate-500 text-white input-focus-ring"
+                     placeholder="Repeat your password">
+            </div>
+            <div id="passwordMatchMsg" class="text-xs mt-1 hidden"></div>
+          </div>
+
+          <!-- Terms & Conditions -->
+          <div class="flex items-start gap-2">
+            <input type="checkbox" id="terms" required
+                   class="mt-1 rounded border-purple-500/50 bg-slate-800/50 text-purple-500 focus:ring-purple-500 focus:ring-offset-0">
+            <label for="terms" class="text-sm text-slate-300">
+              I agree to the <a href="#" class="text-purple-400 hover:underline">Terms of Service</a> and 
+              <a href="#" class="text-purple-400 hover:underline">Privacy Policy</a>
+            </label>
+          </div>
+
+          <!-- Submit button with Vercel loader -->
+          <button type="submit" id="signupBtn"
+                  class="relative w-full btn-purple text-white font-semibold py-3 rounded-xl 
+                         transition-all duration-300 flex items-center justify-center gap-2
+                         shadow-lg shadow-purple-500/30 hover:shadow-purple-500/50 mt-2">
+            <span class="relative z-10 flex items-center gap-2" id="btnContent">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Sign up
+            </span>
+          </button>
+
+          <!-- Link to login -->
+          <p class="text-center text-sm text-slate-400 mt-6">
+            Already have an account?
+            <a href="{% url 'resume_analyzer:login' %}" class="font-medium text-purple-400 hover:text-purple-300 transition">Sign in</a>
+          </p>
+        </div>
+      </form>
+    </div>
+   
+  </div>
+
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Toggle password visibility for first password field
+    const toggleBtn = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        const icon = toggleBtn.querySelector('i');
+        if (icon) {
+          icon.setAttribute('data-lucide', type === 'password' ? 'eye' : 'eye-off');
+          lucide.createIcons();
+        }
+      });
+    }
+
+    // Confirm password validation (real-time)
+    const confirmInput = document.getElementById('confirmPassword');
+    const passwordMatchMsg = document.getElementById('passwordMatchMsg');
+    function validatePasswordMatch() {
+      const password = passwordInput.value;
+      const confirm = confirmInput.value;
+      if (confirm.length === 0) {
+        passwordMatchMsg.classList.add('hidden');
+        return true;
+      }
+      if (password === confirm) {
+        passwordMatchMsg.classList.remove('hidden');
+        passwordMatchMsg.innerHTML = '<span class="text-emerald-400">✓ Passwords match</span>';
+        passwordMatchMsg.classList.remove('text-red-400');
+        return true;
+      } else {
+        passwordMatchMsg.classList.remove('hidden');
+        passwordMatchMsg.innerHTML = '<span class="text-red-400">✗ Passwords do not match</span>';
+        passwordMatchMsg.classList.add('text-red-400');
+        return false;
+      }
+    }
+    passwordInput.addEventListener('input', validatePasswordMatch);
+    confirmInput.addEventListener('input', validatePasswordMatch);
+
+    // Handle form submission
+    const form = document.getElementById('signupForm');
+    const signupBtn = document.getElementById('signupBtn');
+    const btnContent = document.getElementById('btnContent');
+    const originalHtml = btnContent.innerHTML;
+    const errorBanner = document.getElementById('errorBanner');
+    const errorMessage = document.getElementById('errorMessage');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Clear errors
+      errorBanner.classList.add('hidden');
+
+      // Validate password match
+      if (!validatePasswordMatch()) {
+        errorMessage.textContent = 'Passwords do not match';
+        errorBanner.classList.remove('hidden');
+        return;
+      }
+
+      // Validate terms checkbox
+      const termsChecked = document.getElementById('terms').checked;
+      if (!termsChecked) {
+        errorMessage.textContent = 'You must agree to the Terms of Service and Privacy Policy.';
+        errorBanner.classList.remove('hidden');
+        return;
+      }
+
+      // Disable button & show loader
+      signupBtn.disabled = true;
+      btnContent.innerHTML = '<div class="vercel-loader"><span></span><span></span><span></span></div>';
+
+      // Collect form data
+      const fullname = document.getElementById('fullname').value;
+      const email = document.getElementById('email').value;
+      const password = passwordInput.value;
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+      try {
+        const response = await fetch('/api/auth/signup/', {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: JSON.stringify({ fullname, email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Success – redirect to dashboard
+          window.location.href = '/';
+        } else {
+          throw new Error(data.error || 'Registration failed. Please try again.');
+        }
+      } catch (error) {
+        console.error('Sign up error:', error);
+        errorMessage.textContent = error.message;
+        errorBanner.classList.remove('hidden');
+        btnContent.innerHTML = originalHtml;
+        signupBtn.disabled = false;
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

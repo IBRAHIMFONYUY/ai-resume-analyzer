@@ -1,0 +1,78 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environment
+venv/
+.env/
+.env.*
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+
+# Media files (uploaded resumes)
+media/
+
+# Static files (if collected)
+staticfiles/
+
+# Logs
+*.log
+
+# Environment variables
+.env
+
+# IDEs
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Coverage / Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Migrations cache
+**/__pycache__/
+
+# Python cache files
+*.pyc
+*.pyo
+*.pyd
+
+# Local settings
+local_settings.py
+
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# Type checking
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# Pyright
+.pyright/
+
+# Secrets
+secrets.json
+*.pem
+*.key
+
+# Ollama models cache (if any local cache is used)
+.ollama/
+
+# Temporary files
+*.tmp
+*.bak

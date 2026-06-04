@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Analyzer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    .tab-active { border-bottom: 3px solid #0f766e; color: #0f766e; }
+    .drop-zone.dragover { border-color: #0f766e; background: #f0fdfa; }
+    .score-ring { background: conic-gradient(var(--score-color) calc(var(--score) * 3.6deg), #e5e7eb 0deg); }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .fade-in { animation: fadeIn 0.3s ease; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-slate-50 text-slate-800 overflow-auto">
+  <div id="app" class="h-full w-full flex flex-col"><!-- Header -->
+   <header id="header" class="bg-teal-700 text-white px-6 py-4 flex items-center justify-between shadow-lg">
+    <div>
+     <h1 id="app-title" class="text-xl font-bold">AI Resume Analyzer</h1>
+     <p id="tagline" class="text-teal-200 text-sm">Optimize your resume for any job</p>
+    </div>
+    <div class="flex items-center gap-3"><span id="stat-analyses" class="bg-teal-600 px-3 py-1 rounded-full text-xs font-medium">0 analyses</span>
+    </div>
+   </header><!-- Navigation Tabs -->
+   <nav class="bg-white border-b flex overflow-x-auto px-4"><button onclick="switchTab('dashboard')" id="tab-dashboard" class="px-4 py-3 text-sm font-medium whitespace-nowrap tab-active">Dashboard</button> <button onclick="switchTab('upload')" id="tab-upload" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-slate-500 hover:text-teal-700">Upload Resume</button> <button onclick="switchTab('analyze')" id="tab-analyze" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-slate-500 hover:text-teal-700">Analyze</button> <button onclick="switchTab('reports')" id="tab-reports" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-slate-500 hover:text-teal-700">Reports</button> <button onclick="switchTab('profile')" id="tab-profile" class="px-4 py-3 text-sm font-medium whitespace-nowrap text-slate-500 hover:text-teal-700">Profile</button>
+   </nav><!-- Main Content -->
+   <main class="flex-1 overflow-auto p-4 md:p-6"><!-- Dashboard -->
+    <section id="page-dashboard" class="fade-in max-w-5xl mx-auto">
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white rounded-xl p-5 shadow-sm border">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
+         <i data-lucide="target" class="w-5 h-5 text-teal-700"></i>
+        </div><span class="text-sm text-slate-500">Avg ATS Score</span>
+       </div>
+       <p id="avg-score" class="text-3xl font-bold text-teal-700">--</p>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
+         <i data-lucide="check-circle" class="w-5 h-5 text-emerald-700"></i>
+        </div><span class="text-sm text-slate-500">Skills Matched</span>
+       </div>
+       <p id="total-matched" class="text-3xl font-bold text-emerald-700">--</p>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center">
+         <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-700"></i>
+        </div><span class="text-sm text-slate-500">Gaps Found</span>
+       </div>
+       <p id="total-gaps" class="text-3xl font-bold text-amber-700">--</p>
+      </div>
+     </div>
+     <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <h2 class="font-semibold text-lg mb-4">Recent Analyses</h2>
+      <div id="recent-list" class="space-y-3">
+       <p class="text-slate-400 text-sm text-center py-8">No analyses yet. Upload a resume and a job description to get started!</p>
+      </div>
+     </div>
+    </section><!-- Upload Resume -->
+    <section id="page-upload" class="fade-in max-w-3xl mx-auto hidden">
+     <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <h2 class="font-semibold text-lg mb-4">Upload Your Resume</h2>
+      <div id="drop-zone" class="drop-zone border-2 border-dashed border-slate-300 rounded-xl p-10 text-center cursor-pointer hover:border-teal-500 transition-colors"><i data-lucide="upload-cloud" class="w-12 h-12 text-slate-400 mx-auto mb-3"></i>
+       <p class="font-medium text-slate-600">Drag &amp; drop or click to paste resume text</p>
+       <p class="text-sm text-slate-400 mt-1">Paste your resume content below</p>
+      </div><textarea id="resume-input" class="w-full mt-4 border rounded-lg p-4 h-48 text-sm resize-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Paste your resume text here... Include your skills, experience, education, and achievements."></textarea>
+      <div class="flex items-center gap-3 mt-4"><input id="resume-name" type="text" class="flex-1 border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-teal-500" placeholder="Resume name (e.g., Software Engineer Resume)"> <button onclick="saveResume()" class="bg-teal-700 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-800 transition-colors flex items-center gap-2"> <i data-lucide="save" class="w-4 h-4"></i> Save </button>
+      </div>
+      <div id="upload-msg" class="mt-3 text-sm hidden"></div>
+     </div>
+     <div class="bg-white rounded-xl p-6 shadow-sm border mt-4">
+      <h3 class="font-semibold mb-3">Saved Resumes</h3>
+      <div id="saved-resumes" class="space-y-2">
+       <p class="text-slate-400 text-sm text-center py-4">No saved resumes yet.</p>
+      </div>
+     </div>
+    </section><!-- Analyze -->
+    <section id="page-analyze" class="fade-in max-w-3xl mx-auto hidden">
+     <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <h2 class="font-semibold text-lg mb-4">Target Job Description</h2><input id="job-title" type="text" class="w-full border rounded-lg px-4 py-2 text-sm mb-3 focus:ring-2 focus:ring-teal-500" placeholder="Job title (e.g., Senior Frontend Developer)">
+      <div class="grid grid-cols-2 gap-3 mb-3"><select id="job-category" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500"> <option value="">Category</option> <option>IT &amp; Software</option> <option>Healthcare</option> <option>Finance</option> <option>Marketing</option> <option>Engineering</option> <option>Education</option> <option>Sales</option> <option>Design</option> <option>Other</option> </select> <select id="exp-level" class="border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500"> <option value="">Experience Level</option> <option>Entry Level</option> <option>Mid Level</option> <option>Senior Level</option> <option>Lead/Principal</option> <option>Executive</option> </select>
+      </div><textarea id="job-desc" class="w-full border rounded-lg p-4 h-40 text-sm resize-none focus:ring-2 focus:ring-teal-500" placeholder="Paste the full job description here including requirements, responsibilities, and qualifications..."></textarea>
+      <div class="mt-4"><label class="text-sm font-medium text-slate-600 mb-2 block">Select Resume to Analyze</label> <select id="resume-select" class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500"> <option value="">-- Select a saved resume --</option> </select>
+      </div><button onclick="runAnalysis()" id="analyze-btn" class="mt-5 w-full bg-teal-700 text-white py-3 rounded-lg font-medium hover:bg-teal-800 transition-colors flex items-center justify-center gap-2"> <i data-lucide="zap" class="w-4 h-4"></i> Run ATS Analysis </button>
+      <div id="analyze-msg" class="mt-3 text-sm hidden"></div>
+     </div><!-- Results -->
+     <div id="results-section" class="mt-6 hidden fade-in">
+      <div class="bg-white rounded-xl p-6 shadow-sm border mb-4">
+       <div class="flex items-center justify-between mb-4">
+        <h2 class="font-semibold text-lg">ATS Score</h2><span id="result-score-badge" class="text-2xl font-bold text-teal-700">0</span>
+       </div>
+       <div class="w-full bg-slate-200 rounded-full h-4 overflow-hidden">
+        <div id="score-bar" class="h-full bg-teal-600 rounded-full transition-all duration-700" style="width:0%"></div>
+       </div>
+       <p id="score-label" class="text-sm text-slate-500 mt-2"></p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+       <div class="bg-white rounded-xl p-5 shadow-sm border">
+        <h3 class="font-semibold text-emerald-700 mb-3 flex items-center gap-2"><i data-lucide="check" class="w-4 h-4"></i> Skills Matched</h3>
+        <div id="matched-skills" class="flex flex-wrap gap-2"></div>
+       </div>
+       <div class="bg-white rounded-xl p-5 shadow-sm border">
+        <h3 class="font-semibold text-amber-700 mb-3 flex items-center gap-2"><i data-lucide="x" class="w-4 h-4"></i> Missing Skills</h3>
+        <div id="missing-skills" class="flex flex-wrap gap-2"></div>
+       </div>
+      </div>
+      <div class="bg-white rounded-xl p-6 shadow-sm border mt-4">
+       <h3 class="font-semibold mb-3 flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-teal-700"></i> Recommendations</h3>
+       <ul id="recommendations-list" class="space-y-2 text-sm"></ul>
+      </div><button onclick="exportAnalysis()" class="mt-4 w-full border-2 border-teal-700 text-teal-700 py-2 rounded-lg font-medium hover:bg-teal-50 transition-colors flex items-center justify-center gap-2"> <i data-lucide="download" class="w-4 h-4"></i> Export Report </button>
+     </div>
+    </section><!-- Reports -->
+    <section id="page-reports" class="fade-in max-w-4xl mx-auto hidden">
+     <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <h2 class="font-semibold text-lg mb-4">Analysis History</h2>
+      <div id="reports-list" class="space-y-3">
+       <p class="text-slate-400 text-sm text-center py-8">No reports yet.</p>
+      </div>
+     </div>
+    </section><!-- Profile -->
+    <section id="page-profile" class="fade-in max-w-3xl mx-auto hidden">
+     <div class="bg-white rounded-xl p-6 shadow-sm border">
+      <h2 class="font-semibold text-lg mb-4">Your Profile</h2>
+      <div class="space-y-3"><input id="profile-name" type="text" class="w-full border rounded-lg px-4 py-2 text-sm" placeholder="Full Name"> <input id="profile-email" type="text" class="w-full border rounded-lg px-4 py-2 text-sm" placeholder="Email"> <input id="profile-role" type="text" class="w-full border rounded-lg px-4 py-2 text-sm" placeholder="Target Role (e.g., Software Engineer)"> <textarea id="profile-skills" class="w-full border rounded-lg px-4 py-2 text-sm h-24 resize-none" placeholder="Key skills (comma separated)"></textarea> <button onclick="saveProfile()" class="bg-teal-700 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-teal-800">Save Profile</button>
+       <div id="profile-msg" class="text-sm hidden"></div>
+      </div>
+     </div>
+    </section>
+   </main>
+  </div>
+  <script>
+// State
+let allData = [];
+let currentTab = 'dashboard';
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('[id^="page-"]').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('nav button').forEach(b => { b.classList.remove('tab-active'); b.classList.add('text-slate-500'); });
+  document.getElementById('page-' + tab).classList.remove('hidden');
+  document.getElementById('tab-' + tab).classList.add('tab-active');
+  document.getElementById('tab-' + tab).classList.remove('text-slate-500');
+  currentTab = tab;
+  if (tab === 'analyze') updateResumeSelect();
+}
+
+// Data handler
+const dataHandler = {
+  onDataChanged(data) {
+    allData = data;
+    updateDashboard();
+    updateSavedResumes();
+    updateReports();
+    updateResumeSelect();
+    document.getElementById('stat-analyses').textContent = data.filter(d => d.type === 'analysis').length + ' analyses';
+  }
+};
+
+function updateDashboard() {
+  const analyses = allData.filter(d => d.type === 'analysis');
+  const avgScore = analyses.length ? Math.round(analyses.reduce((s, a) => s + (a.ats_score || 0), 0) / analyses.length) : '--';
+  const totalMatched = analyses.reduce((s, a) => s + (a.skills_matched || 0), 0);
+  const totalGaps = analyses.reduce((s, a) => s + (a.skills_missing ? a.skills_missing.split(',').filter(x=>x).length : 0), 0);
+  document.getElementById('avg-score').textContent = avgScore;
+  document.getElementById('total-matched').textContent = totalMatched || '--';
+  document.getElementById('total-gaps').textContent = totalGaps || '--';
+
+  const list = document.getElementById('recent-list');
+  if (!analyses.length) { list.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No analyses yet. Upload a resume and a job description to get started!</p>'; return; }
+  list.innerHTML = analyses.slice(-5).reverse().map(a => `
+    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+      <div><p class="font-medium text-sm">${a.job_title || 'Untitled'}</p><p class="text-xs text-slate-400">${a.job_category || ''} · ${a.experience_level || ''}</p></div>
+      <span class="text-lg font-bold ${a.ats_score >= 70 ? 'text-emerald-600' : a.ats_score >= 40 ? 'text-amber-600' : 'text-red-500'}">${a.ats_score}/100</span>
+    </div>
+  `).join('');
+}
+
+function updateSavedResumes() {
+  const resumes = allData.filter(d => d.type === 'resume');
+  const el = document.getElementById('saved-resumes');
+  if (!resumes.length) { el.innerHTML = '<p class="text-slate-400 text-sm text-center py-4">No saved resumes yet.</p>'; return; }
+  el.innerHTML = resumes.map(r => `
+    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+      <div><p class="font-medium text-sm">${r.resume_name || 'Untitled'}</p><p class="text-xs text-slate-400">${r.resume_text ? r.resume_text.substring(0, 60) + '...' : ''}</p></div>
+      <button onclick="deleteRecord('${r.__backendId}')" class="text-red-400 hover:text-red-600 text-xs">Delete</button>
+    </div>
+  `).join('');
+}
+
+function updateResumeSelect() {
+  const resumes = allData.filter(d => d.type === 'resume');
+  const sel = document.getElementById('resume-select');
+  const val = sel.value;
+  sel.innerHTML = '<option value="">-- Select a saved resume --</option>' + resumes.map(r => `<option value="${r.__backendId}">${r.resume_name || 'Untitled'}</option>`).join('');
+  sel.value = val;
+}
+
+function updateReports() {
+  const analyses = allData.filter(d => d.type === 'analysis');
+  const el = document.getElementById('reports-list');
+  if (!analyses.length) { el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No reports yet.</p>'; return; }
+  el.innerHTML = analyses.slice().reverse().map(a => `
+    <div class="p-4 bg-slate-50 rounded-lg border">
+      <div class="flex justify-between items-start mb-2">
+        <div><p class="font-semibold">${a.job_title || 'Untitled'}</p><p class="text-xs text-slate-400">${a.job_category || ''} · ${a.experience_level || ''} · ${a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}</p></div>
+        <span class="text-xl font-bold ${a.ats_score >= 70 ? 'text-emerald-600' : a.ats_score >= 40 ? 'text-amber-600' : 'text-red-500'}">${a.ats_score}/100</span>
+      </div>
+      <p class="text-xs text-slate-500">Matched: ${a.skills_matched || 0} skills · Missing: ${a.skills_missing || 'None'}</p>
+      <button onclick="deleteRecord('${a.__backendId}')" class="mt-2 text-red-400 hover:text-red-600 text-xs">Delete</button>
+    </div>
+  `).join('');
+}
+
+// Actions
+async function saveResume() {
+  const text = document.getElementById('resume-input').value.trim();
+  const name = document.getElementById('resume-name').value.trim();
+  if (!text) { showMsg('upload-msg', 'Please paste your resume text.', 'red'); return; }
+  if (allData.length >= 999) { showMsg('upload-msg', 'Storage limit reached. Delete some items first.', 'red'); return; }
+  const btn = event.target; btn.disabled = true; btn.textContent = 'Saving...';
+  const result = await window.dataSdk.create({ id: Date.now().toString(), type: 'resume', resume_name: name || 'Untitled Resume', resume_text: text, job_title: '', job_description: '', job_category: '', experience_level: '', ats_score: 0, skills_matched: 0, skills_missing: '', recommendations: '', created_at: new Date().toISOString() });
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Save';
+  if (result.isOk) { showMsg('upload-msg', 'Resume saved!', 'green'); document.getElementById('resume-input').value = ''; document.getElementById('resume-name').value = ''; }
+  else showMsg('upload-msg', 'Error saving.', 'red');
+  lucide.createIcons();
+}
+
+async function runAnalysis() {
+  const jobTitle = document.getElementById('job-title').value.trim();
+  const jobDesc = document.getElementById('job-desc').value.trim();
+  const resumeId = document.getElementById('resume-select').value;
+  const category = document.getElementById('job-category').value;
+  const expLevel = document.getElementById('exp-level').value;
+
+  if (!jobDesc) { showMsg('analyze-msg', 'Please enter a job description.', 'red'); return; }
+  if (!resumeId) { showMsg('analyze-msg', 'Please select a resume.', 'red'); return; }
+
+  const resume = allData.find(d => d.__backendId === resumeId);
+  if (!resume) { showMsg('analyze-msg', 'Resume not found.', 'red'); return; }
+  if (allData.length >= 999) { showMsg('analyze-msg', 'Storage limit reached.', 'red'); return; }
+
+  const btn = document.getElementById('analyze-btn'); btn.disabled = true; btn.textContent = 'Analyzing...';
+
+  // AI Analysis Engine
+  const { score, matched, missing, recs } = analyzeResume(resume.resume_text, jobDesc, category, expLevel);
+
+  const result = await window.dataSdk.create({ id: Date.now().toString(), type: 'analysis', resume_name: resume.resume_name, resume_text: '', job_title: jobTitle || 'Untitled Job', job_description: '', job_category: category, experience_level: expLevel, ats_score: score, skills_matched: matched.length, skills_missing: missing.join(','), recommendations: recs.join('|'), created_at: new Date().toISOString() });
+
+  btn.disabled = false; btn.innerHTML = '<i data-lucide="zap" class="w-4 h-4"></i> Run ATS Analysis';
+  lucide.createIcons();
+
+  if (result.isOk) {
+    showResults(score, matched, missing, recs);
+    showMsg('analyze-msg', '', 'green');
+  } else showMsg('analyze-msg', 'Error saving analysis.', 'red');
+}
+
+function analyzeResume(resumeText, jobDesc, category, expLevel) {
+  const resumeLower = resumeText.toLowerCase();
+  const jobLower = jobDesc.toLowerCase();
+
+  // Extract keywords from job description
+  const stopWords = new Set(['the','a','an','and','or','but','in','on','at','to','for','of','with','by','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','can','shall','this','that','these','those','it','its','we','you','they','he','she','our','your','their','from','as','not','no','all','each','every','both','few','more','most','other','some','such','than','too','very','just','also','about','up','out','if','when','where','how','what','which','who','whom','why','into','through','during','before','after','above','below','between','under','over','again','further','then','once','here','there','any','only','own','same','so','because','while','until','although','since','unless','however','therefore','moreover','furthermore','additionally','meanwhile','consequently','nevertheless','nonetheless','otherwise','accordingly','thus','hence','indeed','certainly','obviously','clearly','apparently','presumably','probably','possibly','perhaps','actually','basically','essentially','generally','typically','usually','often','sometimes','always','never','already','still','yet','now','then','soon','later','recently','currently','today','work','working','experience','team','ability','skills','strong','excellent','good','including','well','must','required','requirements','responsible','responsibilities','ensure','manage','support','provide','develop','create','maintain','lead','drive','deliver','implement','design','build','use','using','used','knowledge','understanding','years','year','role','position','job','company','business','looking','seeking','join','opportunity','ideal','candidate','qualifications','preferred','minimum','plus','etc','eg','ie','based','related','relevant','across','within','among','along','around','toward','towards','upon','per','via','vs','able','need','needs','needed','make','makes','making','take','takes','taking','get','gets','getting','come','comes','coming','go','goes','going','see','sees','seeing','know','knows','knowing','think','thinks','thinking','want','wants','wanting','give','gives','giving','tell','tells','telling','find','finds','finding','day','days','time','times','way','ways','thing','things','world','life','hand','hands','part','parts','place','places','case','cases','week','weeks','point','points','group','groups','number','numbers','problem','problems','fact','facts']);
+  const jobWords = jobLower.match(/[a-z]+(?:[.-][a-z]+)*/g) || [];
+  const jobKeywords = [...new Set(jobWords.filter(w => w.length > 2 && !stopWords.has(w)))];
+
+  // Common tech/skill patterns
+  const skillPatterns = /\b(javascript|typescript|python|java|c\+\+|c#|ruby|go|rust|swift|kotlin|php|sql|html|css|react|angular|vue|node\.?js|express|django|flask|spring|docker|kubernetes|aws|azure|gcp|git|agile|scrum|machine learning|ai|data science|analytics|tableau|power bi|excel|salesforce|sap|jira|figma|sketch|photoshop|illustrator|communication|leadership|project management|problem solving|critical thinking|teamwork|collaboration|presentation|negotiation|marketing|seo|sem|social media|content|copywriting|ux|ui|devops|ci\/cd|rest|api|graphql|mongodb|postgresql|mysql|redis|elasticsearch|linux|windows|networking|security|compliance|gdpr|hipaa|accounting|budgeting|forecasting|financial analysis|risk management|customer service|sales|crm|erp|supply chain|logistics|operations|healthcare|nursing|clinical|pharmacy|regulatory|research|writing|editing|teaching|training|mentoring|consulting)\b/gi;
+
+  const jobSkills = [...new Set((jobDesc.match(skillPatterns) || []).map(s => s.toLowerCase()))];
+  const resumeSkills = [...new Set((resumeText.match(skillPatterns) || []).map(s => s.toLowerCase()))];
+
+  // If no specific skills found, use keyword matching
+  let matched, missing;
+  if (jobSkills.length > 0) {
+    matched = jobSkills.filter(s => resumeLower.includes(s));
+    missing = jobSkills.filter(s => !resumeLower.includes(s));
+  } else {
+    // Fallback to general keyword matching
+    const importantKeywords = jobKeywords.slice(0, 20);
+    matched = importantKeywords.filter(k => resumeLower.includes(k));
+    missing = importantKeywords.filter(k => !resumeLower.includes(k)).slice(0, 8);
+  }
+
+  // Calculate score
+  const totalRequired = Math.max(matched.length + missing.length, 1);
+  let score = Math.round((matched.length / totalRequired) * 70);
+
+  // Formatting bonuses
+  if (resumeText.length > 200) score += 5;
+  if (/\b\d{4}\b/.test(resumeText)) score += 5; // has years
+  if (/\b(managed|led|developed|created|implemented|designed|built|achieved|increased|reduced|improved)\b/i.test(resumeText)) score += 10;
+  if (/\b(bachelor|master|phd|degree|certification|certified)\b/i.test(resumeText)) score += 5;
+  if (resumeText.split('\n').length > 5) score += 5;
+
+  score = Math.min(Math.max(score, 5), 98);
+
+  // Recommendations
+  const recs = [];
+  if (missing.length > 0) recs.push(`Add these missing keywords to your resume: ${missing.slice(0, 5).join(', ')}`);
+  if (score < 50) recs.push('Your resume needs significant keyword optimization for this role');
+  if (!/\b(achieved|increased|reduced|improved|delivered|generated)\b/i.test(resumeText)) recs.push('Add quantifiable achievements with action verbs (achieved, increased, delivered)');
+  if (resumeText.length < 300) recs.push('Your resume appears too short. Add more detail about your experience and skills');
+  if (!/\b(bachelor|master|degree|certification)\b/i.test(resumeText)) recs.push('Consider adding education credentials or relevant certifications');
+  if (expLevel === 'Senior Level' && !/\b(led|managed|mentored|architected)\b/i.test(resumeText)) recs.push('For senior roles, emphasize leadership experience and mentoring');
+  if (category === 'IT & Software' && !/\b(agile|scrum|ci|cd|devops)\b/i.test(resumeText)) recs.push('Consider adding methodology keywords like Agile, Scrum, or CI/CD');
+  if (recs.length === 0) recs.push('Good match! Consider tailoring your summary section specifically to this role');
+
+  return { score, matched, missing: missing.slice(0, 10), recs };
+}
+
+function showResults(score, matched, missing, recs) {
+  document.getElementById('results-section').classList.remove('hidden');
+  document.getElementById('result-score-badge').textContent = score + '/100';
+  document.getElementById('score-bar').style.width = score + '%';
+  document.getElementById('score-bar').className = `h-full rounded-full transition-all duration-700 ${score >= 70 ? 'bg-emerald-500' : score >= 40 ? 'bg-amber-500' : 'bg-red-500'}`;
+  document.getElementById('score-label').textContent = score >= 70 ? 'Great match! Your resume aligns well.' : score >= 40 ? 'Moderate match. Some optimization needed.' : 'Low match. Significant changes recommended.';
+
+  document.getElementById('matched-skills').innerHTML = matched.length ? matched.map(s => `<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs font-medium">${s}</span>`).join('') : '<span class="text-slate-400 text-sm">None detected</span>';
+  document.getElementById('missing-skills').innerHTML = missing.length ? missing.map(s => `<span class="bg-amber-100 text-amber-700 px-2 py-1 rounded text-xs font-medium">${s}</span>`).join('') : '<span class="text-slate-400 text-sm">None - great job!</span>';
+  document.getElementById('recommendations-list').innerHTML = recs.map(r => `<li class="flex gap-2 items-start"><i data-lucide="arrow-right" class="w-4 h-4 text-teal-600 mt-0.5 flex-shrink-0"></i><span>${r}</span></li>`).join('');
+  lucide.createIcons();
+}
+
+function exportAnalysis() {
+  const score = document.getElementById('result-score-badge').textContent;
+  const matched = document.getElementById('matched-skills').textContent;
+  const missing = document.getElementById('missing-skills').textContent;
+  const recs = document.getElementById('recommendations-list').textContent;
+  const text = `ATS Analysis Report\n\nScore: ${score}\nMatched Skills: ${matched}\nMissing Skills: ${missing}\nRecommendations: ${recs}`;
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ats-report.txt'; a.click();
+}
+
+async function deleteRecord(id) {
+  const record = allData.find(d => d.__backendId === id);
+  if (!record) return;
+  const el = event.target; el.textContent = '...'; el.disabled = true;
+  await window.dataSdk.delete(record);
+}
+
+function saveProfile() {
+  localStorage.setItem('ra_profile', JSON.stringify({
+    name: document.getElementById('profile-name').value,
+    email: document.getElementById('profile-email').value,
+    role: document.getElementById('profile-role').value,
+    skills: document.getElementById('profile-skills').value
+  }));
+  showMsg('profile-msg', 'Profile saved!', 'green');
+}
+
+function loadProfile() {
+  const p = JSON.parse(localStorage.getItem('ra_profile') || '{}');
+  if (p.name) document.getElementById('profile-name').value = p.name;
+  if (p.email) document.getElementById('profile-email').value = p.email;
+  if (p.role) document.getElementById('profile-role').value = p.role;
+  if (p.skills) document.getElementById('profile-skills').value = p.skills;
+}
+
+function showMsg(id, text, color) {
+  const el = document.getElementById(id);
+  el.textContent = text; el.className = `mt-3 text-sm text-${color === 'green' ? 'emerald' : 'red'}-600`;
+  el.classList.remove('hidden');
+  if (text) setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+// Element SDK
+const defaultConfig = { app_title: 'AI Resume Analyzer', tagline: 'Optimize your resume for any job', background_color: '#f8fafc', surface_color: '#ffffff', text_color: '#1e293b', primary_action_color: '#0f766e', secondary_action_color: '#0d9488', font_family: 'DM Sans', font_size: 16 };
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const font = config.font_family || defaultConfig.font_family;
+    const size = config.font_size || defaultConfig.font_size;
+    document.body.style.fontFamily = `${font}, sans-serif`;
+    document.body.style.fontSize = size + 'px';
+    document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+    document.body.style.color = config.text_color || defaultConfig.text_color;
+    document.getElementById('app-title').textContent = config.app_title || defaultConfig.app_title;
+    document.getElementById('tagline').textContent = config.tagline || defaultConfig.tagline;
+    document.querySelector('header').style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+    document.querySelectorAll('.bg-teal-700').forEach(el => el.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color);
+  },
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+      { get: () => config.surface_color || defaultConfig.surface_color, set: v => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+      { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+      { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: v => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); } },
+      { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: v => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); } }
+    ],
+    borderables: [],
+    fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+    fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: v => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['app_title', config.app_title || defaultConfig.app_title],
+    ['tagline', config.tagline || defaultConfig.tagline]
+  ])
+});
+
+// Init
+(async () => {
+  await window.dataSdk.init(dataHandler);
+  loadProfile();
+  lucide.createIcons();
+})();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9fa8d7b3a4ae392a',t:'MTc3ODU4MjgxOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
